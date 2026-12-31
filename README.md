@@ -42,7 +42,9 @@ Everything stays in standard OpenSSH files. AI agents just run normal `ssh` comm
 - Works with Linux, macOS, NAS, VMware ESXi, Windows OpenSSH Server, and network devices.
 - Verifies each server's fingerprint before trusting it, and lets you remove host keys one at a time.
 - Opens a terminal logged in to a server with one click, for your own use.
-- Lets you put a passphrase on a key and lock or unlock it, with the state shown as soon as the app opens. The passphrase is typed into ssh's own window; the app never sees or stores it.
+- Lets you put a passphrase on a key and lock or unlock it, with the state shown as soon as the app opens. The passphrase is typed into ssh's own window. Unlock for 10 minutes, until a restart, until the app closes, or until you lock it.
+- From version 1.2.0: sorts servers into groups, and locks or unlocks all keys of a group together.
+- From version 1.2.0: optionally unlocks keys, groups or the app window with a YubiKey (recent Windows 11). Only then does the app store passphrases, encrypted so that only your YubiKey can open them.
 - Keeps everything in standard OpenSSH files (`config`, `known_hosts`, key files), in `~/.ssh`, OneDrive, or a folder you pick.
 - Can allow older encryption for one legacy device without weakening the others.
 
@@ -77,7 +79,8 @@ Two things happen outside the app. If you enter a hostname instead of an IP addr
 ## What it manages
 - `config`: only the block between the `# >>> SSH Server Manager` markers is rewritten. Everything else is kept as-is, and `config.bak` is saved before each write. Each server is written as `Host <name> <address>`, so both forms use the key.
 - `known_hosts`: host keys are shown, verified by fingerprint before trusting, replaced when a server changes, and cleaned up when a server is deleted or moved.
-- Per-server keys (`id_ed25519_<name>` or `id_rsa_<name>`), with no passphrase by default so apps can use them unattended. A key can be given a passphrase; it is then unlocked through Windows' own ssh-agent, which holds the unlocked key. The app keeps only the list of key files to lock again when it closes.
+- Per-server keys (`id_ed25519_<name>` or `id_rsa_<name>`), with no passphrase by default so apps can use them unattended. A key can be given a passphrase; it is then unlocked through Windows' own ssh-agent, which holds the unlocked key. The app keeps the list of key files to lock again. For a timed unlock it adds a one-time Windows scheduled task that locks the key and deletes itself.
+- `sshkeys-yubikey.json`: only if you set up YubiKey unlock. Holds the passphrases you saved, encrypted.
 
 When the app works in a folder other than `%USERPROFILE%\.ssh`, it adds a small `# >>> SSH Server Manager: app folder` block with an `Include` line at the top of `%USERPROFILE%\.ssh\config`, names the folder's `known_hosts` per server, and restricts the permissions of the config and keys it writes there (ssh refuses them otherwise). The folder choice is remembered in `%LOCALAPPDATA%\SSHHostManager\settings.json`.
 

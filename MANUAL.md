@@ -72,6 +72,7 @@ code-signed. Choose **More info > Run anyway**.
    | Port | 22 unless the server uses another port. |
    | Username | The account on the server. Optional: empty means your Windows user name. |
    | Key file | Leave as "Create a new key". One key per server is easiest to revoke. |
+   | Group | Optional. Puts the server under a heading in the list. See [Groups](#groups-of-servers). |
    | Device type | What kind of device it is. See [Device types](#4-device-types). |
    | Encryption | Leave as Standard. See [Older devices](#9-older-devices). |
 
@@ -183,7 +184,7 @@ The **Key file** line in the *Access* box shows the state as soon as you open th
 | --- | --- |
 | no passphrase | Anyone using your Windows account can use the key at any time. |
 | Key is locked | The key has a passphrase. AI apps and `ssh` can't use it until you unlock it. |
-| Key file, unlocked | The key has a passphrase and is unlocked, until you close the app or until you lock it. |
+| Key file, unlocked | The key has a passphrase and is unlocked, for as long as you chose. |
 
 ![A key that has a passphrase and is locked](docs/key-locked.png)
 
@@ -193,14 +194,22 @@ The **Key file** line in the *Access* box shows the state as soon as you open th
   key should stay unlocked. The app remembers your last choice.
   - *Until I close this app:* closing the app locks the key again. The app tells you so
     before it closes.
-  - *Until I lock it myself:* the key stays unlocked after the app closes, and after a
-    restart of the computer.
+  - *For 10 minutes:* the key is locked again after 10 minutes, also when the app is
+    closed. If you sign out or restart sooner, it is locked when you next sign in.
+  - *Until I restart Windows or sign out:* the key is locked when you next sign in. That can
+    take a moment after the sign-in.
+  - *Forever, until I lock it myself:* the key stays unlocked after the app closes, and
+    after a restart of the computer.
 - **Lock** locks the key straight away. No passphrase is needed for that.
 
 Things to know:
 
-- **The app never sees your passphrase.** You type it into `ssh`'s own terminal window.
-  The app does not ask for it, remember it or store it.
+- **In the terminal, the app never sees your passphrase.** You type it into `ssh`'s own
+  terminal window. The app only asks for a passphrase itself if you set up
+  [YubiKey unlock](#unlock-with-a-yubikey), and then stores it encrypted.
+- **The timed choices use Windows Task Scheduler.** The app adds a one-time task that locks
+  the key and then deletes itself. Nothing keeps running in the background. If Windows does
+  not accept the task, the key is not unlocked. A black window may flash when a task runs.
 - **An unlocked key is held by Windows.** The OpenSSH Authentication Agent, a service
   that is part of Windows, keeps the unlocked key, protected for your Windows account,
   until it is locked again. This app does not hold it.
@@ -212,6 +221,39 @@ Things to know:
   close this app" are locked the next time the app starts.
 - **A forgotten passphrase cannot be recovered.** Create a new key for the server in
   the **Key file** list and install it again.
+
+### Groups of servers
+*Groups, YubiKey unlock and the timed choices need version 1.2.0 or newer.*
+
+Choose or type a group under **Connection** and save. The server list then shows the group
+as a heading that you can fold. A server is in one group or none.
+
+- **Lock** beside a group's name locks the keys of all its servers. Keys that have no
+  passphrase can't be locked, so the app offers to set one.
+- **Unlock** unlocks them together. Keys that share a passphrase ask for it once.
+- A group is a note in your SSH config, which `ssh` ignores. **Versions 1.1.5 and older
+  erase group names when they save a server,** so update the app on every PC that shares
+  the folder.
+- Locking protects the keys. The names and addresses of the servers stay readable.
+
+### Unlock with a YubiKey
+Instead of typing a passphrase you can touch a YubiKey. This needs a recent version of
+Windows 11. Your servers need no changes.
+
+1. Click **YubiKey** at the bottom left. Choose a touch only, or the YubiKey's PIN and a
+   touch, which is safer if the YubiKey is stolen.
+2. Click **Unlock** on a server or group, then **Use YubiKey**. The first time, the app asks
+   for the key's passphrase and saves it encrypted, so that only your YubiKey can open it.
+   After that, the YubiKey is enough.
+
+- **Keep your passphrases somewhere safe.** They are the way in if you lose the YubiKey. You
+  can also add a spare YubiKey.
+- **Lock the app window:** click **YubiKey** again and choose to ask for it each time the app
+  opens. This hides the window only. The config and key files on the computer can still be
+  opened outside the app. Without the YubiKey, the passphrase of any of your keys opens the
+  window.
+- **Turn it off** in the same place. That deletes the saved passphrases; your keys and their
+  passphrases stay as they are.
 
 ## 11. When something goes wrong
 | Message | What it means | What to do |
@@ -247,8 +289,13 @@ will see are the servers in your list.
 address, Windows looks the name up through your usual DNS server, as it does for any
 program. If you choose the OneDrive folder, OneDrive, not this app, syncs the files.
 
-**Passwords and passphrases** are typed into `ssh`'s own terminal window. The app never
-receives them and has nothing to remember or store.
+**Server passwords** are typed into `ssh`'s own terminal window. The app never receives
+them.
+
+**Key passphrases** are typed there too, unless you set up
+[YubiKey unlock](#unlock-with-a-yubikey). The app then asks for a passphrase itself and
+stores it encrypted in `sshkeys-yubikey.json`, next to your SSH config. Only a YubiKey you
+set up can open that file. If your folder is in OneDrive, OneDrive syncs this file too.
 
 **Keys have no passphrase by default** so that AI apps can use them unattended. Anyone
 who can use your Windows account can use them. You can add a passphrase and unlock the
